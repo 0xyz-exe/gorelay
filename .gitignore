@@ -1,0 +1,17 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Build/test output
+/gorelay
+/gorelay.exe
+*.test
+*.out
+coverage*
+
+# IDE/OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
