@@ -1,7 +1,6 @@
 ALTER TABLE deliveries
     DROP CONSTRAINT IF EXISTS deliveries_event_id_endpoint_id_key,
-    ADD COLUMN IF NOT EXISTS source_delivery_id uuid,
-    ADD CONSTRAINT deliveries_tenant_id_id_key UNIQUE (tenant_id, id);
+    ADD COLUMN IF NOT EXISTS source_delivery_id uuid;
 ALTER TABLE deliveries
     ADD CONSTRAINT deliveries_source_tenant_fk
     FOREIGN KEY (tenant_id, source_delivery_id)
