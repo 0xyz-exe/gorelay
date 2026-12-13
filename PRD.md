@@ -42,4 +42,4 @@ Single Go service: REST API + server-rendered/embedded dashboard + PostgreSQL-ba
 - Build, gofmt, vet, unit/integration, race where supported, Docker smoke, Playwright E2E, docs/config and final diff checks report actual results.
 
 ## UI direction
-Original dark operations console prototype; brief and interaction specification: `docs/UI-UX.md`. It is not an operational dashboard until connected to implemented API.
+Dark responsive operations console embedded in `internal/httpapi/dashboard.html`, served at `/` by the Go API. It authenticates using a user-entered API key held only in page memory and consumes tenant-scoped endpoint, event, delivery, attempt and replay APIs. `web/prototype.html` and `docs/UI-UX.md` remain design references. Dashboard and browser E2E verification are pending.

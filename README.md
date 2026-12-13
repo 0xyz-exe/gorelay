@@ -1,38 +1,45 @@
 # GoRelay
 
-Self-hosted webhook delivery platform concept, built with Go. **Current status: early local prototype, not a production-ready service.**
+Self-hosted, PostgreSQL-backed webhook API under active development. **Not production-ready.**
 
-> Delivery model target: **at-least-once**. A receiver may see duplicates if GoRelay crashes after remote acceptance but before recording success. Receivers must deduplicate by stable delivery ID. Exactly-once delivery is not promised.
+> Delivery target is **at-least-once**. Receiver duplicates remain possible after remote acceptance followed by process failure. Deduplicate using delivery ID. Exactly-once delivery is not claimed.
 
-## Current implementation
-- Go HTTP process binds to `127.0.0.1:8080` by default (`GORELAY_ADDR` overrides).
-- `/healthz` responds 204. `/readyz` responds 503 until database-backed readiness exists.
-- HMAC-SHA256 timestamp/body signing and constant-time signature verification utility, with stale timestamp rejection.
-- Static responsive UI prototype: `web/prototype.html`; it is not connected to a backend and contains no real operational data.
+## Implemented
+- Tenant bootstrap stores API-key hashes; `Authorization: Bearer <API_KEY>` authenticates `/v1` routes.
+- `POST /v1/endpoints` registers an HTTPS destination using a caller-supplied signing secret; secret is encrypted at rest with AES-256-GCM and never returned. `GET /v1/endpoints`, `GET /v1/events`, and `GET /v1/deliveries` list only the authenticated tenant’s data.
+- `GET /` serves a responsive dashboard. User-entered API keys are kept only in tab memory; dashboard queries are tenant-authenticated. It lists endpoints/events/deliveries/attempt summaries, creates endpoints/events, filters statuses, and requests manual replay.
+- `POST /v1/events` requires `Idempotency-Key`; event and pending deliveries insert in one transaction. Same key/same JSON returns existing tracked delivery; different payload conflicts. Acceptance means persisted/queued only—not delivered.
+- PostgreSQL migration creates tenants, keys, endpoints, events, deliveries, attempts. `/readyz` checks DB.
+- Endpoint registration requires HTTPS; outbound worker resolves again at dial time, rejects non-public answers, and dials a validated IP. Redirects are disabled. This does not replace network egress controls.
 
-Not implemented yet: tenants/API keys, endpoint/event API, PostgreSQL persistence, worker/retries/replay, SSRF protection, production dashboard, Compose, OpenAPI, CI, Playwright E2E. See `TASK.md`, `SECURITY.md`.
-
-## Run
-Go 1.27.5 is pinned via `go.mod`.
+## Local PostgreSQL
+Requires Go 1.27.5 and Docker Compose. Copy `.env.example` to `.env`; set a unique local `POSTGRES_PASSWORD`, matching `DATABASE_URL`, a 32-byte hex `GORELAY_ENCRYPTION_KEY`, and a high-entropy `GORELAY_BOOTSTRAP_API_KEY` (at least 32 characters). Do not commit `.env`.
 
 ```sh
-go test ./...
-go run .
-curl -i http://127.0.0.1:8080/healthz
+# Set POSTGRES_PASSWORD, matching DATABASE_URL, GORELAY_ENCRYPTION_KEY,
+# and GORELAY_BOOTSTRAP_API_KEY in the local .env first.
+docker compose up --build -d
 ```
 
-Prototype preview: open `web/prototype.html` directly in a browser. No credentials or environment secrets are required.
+Compose starts PostgreSQL, applies migrations, bootstraps the configured tenant/key (idempotently), then starts the API. To use `go run .` directly, export `DATABASE_URL` and `GORELAY_ENCRYPTION_KEY`; set both bootstrap variables on first run.
 
-## Signature format
-The utility signs `timestamp + "." + raw JSON body` using HMAC-SHA256 and represents it as `sha256=<lowercase hex>`. The verifier uses constant-time comparison and a caller-provided timestamp tolerance. This utility is not an implemented webhook delivery feature.
+Test endpoint/event creation with the configured bearer key:
+
+```sh
+curl -X POST http://127.0.0.1:8080/v1/endpoints -H "Authorization: Bearer $GORELAY_BOOTSTRAP_API_KEY" -H 'Content-Type: application/json' -d '{"url":"https://hooks.example.com/events"}'
+curl -X POST http://127.0.0.1:8080/v1/events -H "Authorization: Bearer $GORELAY_BOOTSTRAP_API_KEY" -H 'Idempotency-Key: evt-001' -H 'Content-Type: application/json' -d '{"type":"invoice.paid"}'
+```
+
+Integration tests require an isolated disposable PostgreSQL database: set `GORELAY_TEST_DATABASE_URL`, then run `go test ./...`. The integration tests skip when it is unset.
+
+## Worker and delivery semantics
+A PostgreSQL-backed worker claims deliveries with leases, writes attempts, signs outbound requests, retries retryable errors with jittered backoff, dead-letters exhausted work, and supports tenant-authenticated replay via `POST /v1/deliveries/{id}/replay`. Replay creates a linked delivery; original history is retained. Delivery is at-least-once: crashes after receiver acceptance but before acknowledgement can produce duplicates.
+
+## Limitations and verification
+Dashboard is API-integrated; browser E2E is not yet verified. OpenAPI, rate limiting, key rotation/revocation API, and Compose smoke remain outstanding. PostgreSQL integration tests require `GORELAY_TEST_DATABASE_URL`; local execution skipped them. CI defines a PostgreSQL service and will exercise migration and integration coverage once pushed. Live DB behavior is not verified by local unit tests. See `TASK.md` and `SECURITY.md`.
 
 ## Docs
-- [Product requirements](PRD.md)
-- [UI/UX brief](docs/UI-UX.md)
-- [Technology decisions](TECHSTACK.md)
-- [Security status](SECURITY.md)
-- [Style guide](STYLEGUIDE.md)
-- [Task and verification ledger](TASK.md)
+- [Product requirements](PRD.md) · [UI/UX brief](docs/UI-UX.md) · [Stack](TECHSTACK.md) · [Security](SECURITY.md) · [Style guide](STYLEGUIDE.md) · [Task ledger](TASK.md)
 
 ## License
-No license file yet; reuse and redistribution are not yet granted. Add a license before inviting external contributions.
+No license file yet; reuse and redistribution are not granted.

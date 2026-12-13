@@ -1,0 +1,67 @@
+name: GoRelay CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Race tests
+        run: go test -race -count=1 ./...
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gorelay
+          POSTGRES_PASSWORD: gorelay-ci
+          POSTGRES_DB: gorelay
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gorelay -d gorelay"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Format check
+        shell: bash
+        run: test -z "$(gofmt -l $(git ls-files '*.go') $(git ls-files --others --exclude-standard '*.go'))"
+      - name: Install Playwright Chromium
+        run: go run github.com/mxschmitt/playwright-go/cmd/playwright@v0.6401.0 install --with-deps chromium
+      - name: Unit, PostgreSQL integration, and dashboard E2E
+        env:
+          GORELAY_TEST_DATABASE_URL: ${{ format('postgres://{0}:{1}@localhost:5432/{2}?sslmode=disable', 'gorelay', 'gorelay-ci', 'gorelay') }}
+        run: go test -p 1 -count=1 -v ./...
+      - name: Upload dashboard screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gorelay-dashboard-screenshot
+          path: docs/screenshots/gorelay-dashboard.png
+          if-no-files-found: ignore
+      - name: Dependency verification
+        run: go mod verify
+      - name: Vet
+        run: go vet ./...
+      - name: Build
+        run: go build ./...
