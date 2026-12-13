@@ -104,7 +104,7 @@ func TestDashboardE2EPostgres(t *testing.T) {
 	if err = page.Locator("[data-view=events]").First().Click(); err != nil {
 		t.Fatal(err)
 	}
-	if err = page.Locator("[data-action=new-event]").Click(); err != nil {
+	if err = page.Locator("#view-events [data-action=new-event]").Click(); err != nil {
 		t.Fatal(err)
 	}
 	if err = page.GetByLabel("Idempotency key").Fill(name); err != nil {
