@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
     created_at timestamptz NOT NULL DEFAULT now(),
     FOREIGN KEY (tenant_id, event_id) REFERENCES events(tenant_id, id) ON DELETE CASCADE,
     FOREIGN KEY (tenant_id, endpoint_id) REFERENCES endpoints(tenant_id, id),
+    UNIQUE (tenant_id, id),
     UNIQUE (event_id, endpoint_id)
 );
 CREATE INDEX IF NOT EXISTS deliveries_pending_idx ON deliveries(state, created_at) WHERE state = 'pending';
