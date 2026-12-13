@@ -164,7 +164,7 @@ func (s *Store) BootstrapTenant(ctx context.Context, name string, key []byte) (s
 	if _, err = tx.Exec(ctx, `INSERT INTO tenants(id,name) VALUES($1,$2)`, id, name); err != nil {
 		return "", err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO api_keys(id,tenant_id,key_hash,prefix) VALUES($1,$2,$3,$4)`, kid, id, hash[:], string(key[:min(len(key), 8)])); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO api_keys(id,tenant_id,key_hash,prefix) VALUES($1,$2,$3,$4)`, kid, id, hash[:], hex.EncodeToString(key[:min(len(key), 4)])); err != nil {
 		return "", err
 	}
 	return id, tx.Commit(ctx)

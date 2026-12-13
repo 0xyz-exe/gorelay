@@ -45,9 +45,9 @@ func (s *Store) ClaimDelivery(ctx context.Context, lease time.Duration, maxAttem
 	 ORDER BY next_attempt_at,created_at,id
 		LIMIT 1 FOR UPDATE SKIP LOCKED
 	), claimed AS (
-	 UPDATE deliveries d SET state='running',attempts=d.attempts+1,lease_until=now()+$3::interval,lease_token=$1
+	 UPDATE deliveries d SET state='running',attempts=d.attempts+1,lease_until=now()+$3::interval,lease_token=$1::uuid
 	 FROM candidate c WHERE d.id=c.id
-	 RETURNING d.id::text,d.tenant_id::text,d.event_id::text,d.endpoint_id::text,d.attempts
+	 RETURNING d.id,d.tenant_id,d.event_id,d.endpoint_id,d.attempts
 	)
 	SELECT c.id,c.tenant_id,c.event_id,c.endpoint_id,c.attempts,e.url,e.secret_ciphertext,v.payload
 	FROM claimed c JOIN endpoints e ON e.id=c.endpoint_id AND e.tenant_id=c.tenant_id
