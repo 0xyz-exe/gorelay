@@ -79,6 +79,9 @@ func TestDashboardE2EPostgres(t *testing.T) {
 	if err = page.GetByText("Connected securely for this tab").WaitFor(); err != nil {
 		t.Fatal(err)
 	}
+	if err = page.Locator("[data-view=endpoints]").First().Click(); err != nil {
+		t.Fatal(err)
+	}
 	if err = page.Locator("[data-action=new-endpoint]").Click(); err != nil {
 		t.Fatal(err)
 	}

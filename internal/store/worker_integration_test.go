@@ -29,6 +29,10 @@ func TestPostgresClaimRetryLeaseAndReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.DeleteTenants(context.Background(), tenant)
+	// The CI PostgreSQL service is shared across Go packages in this run.
+	if _, err = db.pool.Exec(ctx, `UPDATE deliveries SET state='dead' WHERE state IN ('pending','retrying')`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err = db.CreateEndpoint(ctx, tenant, "https://hooks.example.test/receive", []byte("encrypted")); err != nil {
 		t.Fatal(err)
 	}

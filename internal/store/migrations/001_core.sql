@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
     attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     created_at timestamptz NOT NULL DEFAULT now(),
     FOREIGN KEY (tenant_id, event_id) REFERENCES events(tenant_id, id) ON DELETE CASCADE,
-    FOREIGN KEY (tenant_id, endpoint_id) REFERENCES endpoints(tenant_id, id),
+    FOREIGN KEY (tenant_id, endpoint_id) REFERENCES endpoints(tenant_id, id) ON DELETE CASCADE,
     UNIQUE (tenant_id, id),
     UNIQUE (event_id, endpoint_id)
 );
