@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -35,6 +36,8 @@ func TestPostgresAuthenticatedEventFlowAndTenantIsolation(t *testing.T) {
 	keyB := make([]byte, 32)
 	_, _ = rand.Read(keyA)
 	_, _ = rand.Read(keyB)
+	keyA = []byte(hex.EncodeToString(keyA))
+	keyB = []byte(hex.EncodeToString(keyB))
 	name := fmt.Sprintf("api-integration-%d", time.Now().UnixNano())
 	tenantA, err := db.BootstrapTenant(ctx, name+"-a", keyA)
 	if err != nil {
