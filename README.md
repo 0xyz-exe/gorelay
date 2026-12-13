@@ -4,6 +4,8 @@ Self-hosted, PostgreSQL-backed webhook API under active development. **Not produ
 
 > Delivery target is **at-least-once**. Receiver duplicates remain possible after remote acceptance followed by process failure. Deduplicate using delivery ID. Exactly-once delivery is not claimed.
 
+![GoRelay dashboard](docs/screenshots/gorelay-dashboard.png)
+
 ## Implemented
 - Tenant bootstrap stores API-key hashes; `Authorization: Bearer <API_KEY>` authenticates `/v1` routes.
 - `POST /v1/endpoints` registers an HTTPS destination using a caller-supplied signing secret; secret is encrypted at rest with AES-256-GCM and never returned. `GET /v1/endpoints`, `GET /v1/events`, and `GET /v1/deliveries` list only the authenticated tenant’s data.
@@ -36,10 +38,10 @@ Integration tests require an isolated disposable PostgreSQL database: set `GOREL
 A PostgreSQL-backed worker claims deliveries with leases, writes attempts, signs outbound requests, retries retryable errors with jittered backoff, dead-letters exhausted work, and supports tenant-authenticated replay via `POST /v1/deliveries/{id}/replay`. Replay creates a linked delivery; original history is retained. Delivery is at-least-once: crashes after receiver acceptance but before acknowledgement can produce duplicates.
 
 ## Limitations and verification
-Dashboard is API-integrated; browser E2E is not yet verified. OpenAPI, rate limiting, key rotation/revocation API, and Compose smoke remain outstanding. PostgreSQL integration tests require `GORELAY_TEST_DATABASE_URL`; local execution skipped them. CI defines a PostgreSQL service and will exercise migration and integration coverage once pushed. Live DB behavior is not verified by local unit tests. See `TASK.md` and `SECURITY.md`.
+Dashboard browser E2E and PostgreSQL integration tests run in GitHub Actions against a disposable PostgreSQL 17 service; local execution skips database-backed tests without `GORELAY_TEST_DATABASE_URL`. OpenAPI, rate limiting, and API-key rotation/revocation remain out of scope for this initial self-hosted release and must be added before exposing a multi-tenant service publicly. Docker Compose is documented but has not been smoke-tested. This project is not production-ready. See `TASK.md` and `SECURITY.md`.
 
 ## Docs
 - [Product requirements](PRD.md) · [UI/UX brief](docs/UI-UX.md) · [Stack](TECHSTACK.md) · [Security](SECURITY.md) · [Style guide](STYLEGUIDE.md) · [Task ledger](TASK.md)
 
 ## License
-No license file yet; reuse and redistribution are not granted.
+Released under the [MIT License](LICENSE).

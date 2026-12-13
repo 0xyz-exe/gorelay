@@ -122,10 +122,10 @@ func TestDashboardE2EPostgres(t *testing.T) {
 	if err = page.GetByText("No attempts yet").WaitFor(); err != nil {
 		t.Fatal(err)
 	}
-	if err = os.MkdirAll("docs/screenshots", 0755); err != nil {
+	if err = os.MkdirAll("../../docs/screenshots", 0755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = page.Screenshot(playwright.PageScreenshotOptions{Path: playwright.String("docs/screenshots/gorelay-dashboard.png"), FullPage: playwright.Bool(true)}); err != nil {
+	if _, err = page.Screenshot(playwright.PageScreenshotOptions{Path: playwright.String("../../docs/screenshots/gorelay-dashboard.png"), FullPage: playwright.Bool(true)}); err != nil {
 		t.Fatal(err)
 	}
 	var endpoints []store.Endpoint
